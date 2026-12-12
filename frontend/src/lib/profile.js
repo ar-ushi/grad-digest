@@ -1,3 +1,7 @@
+import { demoSession } from '../supabase';
+
+let demoProfile = null;
+
 // UI field definitions; backend validation remains authoritative.
 export const profileFields = [
   { name: 'display_name', label: 'Your name', autoComplete: 'name', required: true, maxLength: 100 },
@@ -81,6 +85,15 @@ export function profilePayload(draft) {
 }
 
 export async function profileRequest(token, { method = 'GET', body, signal } = {}) {
+  if (import.meta.env.DEV && demoSession && token === demoSession.access_token) {
+    if (method === 'PUT') {
+      demoProfile = { ...structuredClone(body), user_id: demoSession.user.id };
+      for (const section of ['education', 'work_experience']) {
+        demoProfile[section] = demoProfile[section].map(entry => ({ ...entry, id: entry.id || crypto.randomUUID() }));
+      }
+    }
+    return structuredClone(demoProfile);
+  }
   const response = await fetch('/api/profile', {
     method, signal,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },

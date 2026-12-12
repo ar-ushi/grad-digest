@@ -1,7 +1,8 @@
 # Profile UI API contract
 
 The UI is in one component: `src/components/profile.jsx`. It uses the existing
-shadcn Button, Input, and Label plus native form controls. `src/lib/profile.js`
+shadcn Field, FieldGroup, FieldSet, Input, NativeSelect, Textarea, and Accordion
+components with their default styles. `src/lib/profile.js`
 contains field definitions, payload conversion, and the two API requests.
 `profileFields`, `educationFields`, and `workFields` are the arrays to edit when
 adding a form field. The page uses one shared `.map()` renderer for their controls

@@ -1,16 +1,32 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { useAuth } from "./composables/useAuth";
 import Profile from "@/components/profile";
+import Programs from "@/components/programs";
+import { demoSession } from "./supabase";
 
 export default function App() {
   const auth = useAuth();
 
   const [email, setEmail] = useState("");
-  const { session, loading, busy, isConfigured, sendLink, feedback } =
-    auth ?? {};
+  const [page, setPage] = useState("profile");
+  const {
+    session: authSession,
+    loading,
+    busy,
+    isConfigured,
+    sendLink,
+    feedback,
+  } = auth ?? {};
+  const session = demoSession || authSession;
   const canSignIn = isConfigured && typeof sendLink === "function";
 
   function handleSubmit(event) {
@@ -18,56 +34,86 @@ export default function App() {
     if (canSignIn && !busy) sendLink(email.trim());
   }
 
-  if (session) return <Profile key={session.user.id} session={session} />;
+  if (session)
+    return (
+      <>
+        {demoSession && (
+          <FieldDescription role="status" className="p-3 text-center">
+            Local demo · changes reset on refresh.{" "}
+            <a href="/" className="underline">
+              Exit demo
+            </a>
+          </FieldDescription>
+        )}
+        <nav
+          aria-label="Sections"
+          className="mx-auto flex max-w-3xl gap-2 px-6 pt-6"
+        >
+          {["profile", "programs"].map((name) => (
+            <Button
+              key={name}
+              variant={page === name ? "secondary" : "ghost"}
+              aria-pressed={page === name}
+              onClick={() => setPage(name)}
+            >
+              {name === "profile" ? "Profile" : "Programs"}
+            </Button>
+          ))}
+        </nav>
+        <div hidden={page !== "profile"}>
+          <Profile key={session.user.id} session={session} />
+        </div>
+        <div hidden={page !== "programs"}>
+          <Programs key={session.user.id} session={session} />
+        </div>
+      </>
+    );
 
   return (
     <main className="flex min-h-svh items-center justify-center p-6">
-      <section className="w-full max-w-sm space-y-6" aria-labelledby="title">
-        <header className="space-y-2">
-          <h1 id="title" className="text-2xl font-semibold tracking-tight">
-            Grad Digest
-          </h1>
-          <p className="text-muted-foreground">
-            Your programs, requirements, and deadlines in one place.
-          </p>
-        </header>
-        {loading ? (
-          <p role="status">Loading your session…</p>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email address</Label>
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                placeholder="you@example.com"
-                className="h-11 text-base md:text-base"
-                required
-                disabled={busy}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </div>
-            <Button
-              type="submit"
-              className="h-11 w-full text-base"
-              disabled={!canSignIn || busy}
-            >
-              {busy ? "Sending link…" : "Email me a sign-in link"}
-            </Button>
-          </form>
-        )}
-        {feedback && (
-          <p
-            role={feedback.type === "error" ? "alert" : "status"}
-            className={
-              feedback.type === "error" ? "text-sm text-destructive" : "text-sm"
-            }
-          >
-            {feedback.text}
-          </p>
-        )}
+      <section className="w-full max-w-sm" aria-labelledby="title">
+        <FieldGroup>
+          <header className="space-y-2">
+            <h1 id="title" className="text-2xl font-semibold tracking-tight">
+              Grad Digest
+            </h1>
+            <FieldDescription>
+              Your programs, requirements, and deadlines in one place.
+            </FieldDescription>
+          </header>
+          {loading ? (
+            <FieldDescription role="status">
+              Loading your session…
+            </FieldDescription>
+          ) : (
+            <form onSubmit={handleSubmit}>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="email">Email address</FieldLabel>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    required
+                    disabled={busy}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </Field>
+                <Button type="submit" disabled={!canSignIn || busy}>
+                  {busy ? "Sending link…" : "Email me a sign-in link"}
+                </Button>
+              </FieldGroup>
+            </form>
+          )}
+          {feedback &&
+            (feedback.type === "error" ? (
+              <FieldError>{feedback.text}</FieldError>
+            ) : (
+              <FieldDescription role="status">{feedback.text}</FieldDescription>
+            ))}
+        </FieldGroup>
       </section>
     </main>
   );

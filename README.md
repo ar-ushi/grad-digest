@@ -24,6 +24,11 @@ npm run dev
 
 Open http://localhost:5173. API documentation: http://127.0.0.1:8000/docs.
 
+For a local UI demo without logging in, open http://localhost:5173/?demo.
+This uses `demo@example.com` and an in-memory profile/program list. You can edit
+the profile, add programs and toggle digest opt-in; refresh resets them. Demo mode skips Supabase and the backend and is
+disabled in production builds. Use a real login to verify backend/RLS behavior.
+
 Build frontend assets with `cd frontend && npm run build`.
 Playwright is optional: `uv sync --locked --extra browser`, then
 `uv run playwright install chromium` from the repository root.
@@ -34,7 +39,7 @@ Playwright is optional: `uv sync --locked --extra browser`, then
 frontend/                  React + Vite SPA
   src/main.jsx             Mounts the React app
   src/App.jsx              Email-link form and session/loading views
-  src/components/ui/       shadcn button, input, and label components
+  src/components/ui/       shadcn controls and form layout components
   src/supabase.js           Environment-configured Supabase auth client
 grad_digest/
   app.py                   Health and authenticated profile GET/PUT endpoints
@@ -46,7 +51,8 @@ pyproject.toml / uv.lock    Python dependency configuration and lockfile
 
 Email-link login uses Supabase Auth. Authenticated profile GET/PUT endpoints
 read and save the profile, education, and work experience in hosted PostgreSQL.
-Program tracking, email digests, and scheduling are not implemented yet.
+The program form/list is implemented against the API contract below; its backend
+routes, scraping, email digests, and scheduling remain to be implemented.
 The scraper, requirements, and digest modules are intentionally empty for you to implement.
 Streamlit has been replaced by React and FastAPI.
 
@@ -181,9 +187,10 @@ Check: initial loading finishes; link errors are visible; a valid link signs you
 in; refresh restores the session; sign-out returns to the form; an unconfigured
 client doesn't crash. No Supabase account changes or emails were sent during setup.
 
-Tailwind uses the Vite plugin. The email-link form is composed directly from
-shadcn Button, Input, and Label in `App.jsx`; no login block or form wrapper is
-used. `components.json` and the `@/` alias are configured. No extra form library
+Tailwind uses the Vite plugin. The email-link and profile forms use shadcn Field/FieldGroup/FieldSet for
+form structure, with Button, Input, NativeSelect, Textarea, and Accordion for
+controls. Components keep their default styles; page classes handle layout only.
+No additional form-state or validation library is needed. `components.json` and the `@/` alias are configured. No extra form library
 or auth provider wrapper is needed.
 
 Docs: https://supabase.com/docs/reference/javascript/auth-onauthstatechange
@@ -202,3 +209,29 @@ Replace `dialog` with the component you need. Keep `components.json`,
 and imports. Components use the `cn` package directly; `src/lib/utils.js` is
 only its standard one-line re-export for the configured utility alias.
 No custom class-name helper implementation remains.
+
+## Programs API handoff
+
+The frontend's Programs screen uses these authenticated endpoints, all with
+`Authorization: Bearer <access_token>`:
+
+| Method | Path | Input | Success response |
+| --- | --- | --- | --- |
+| GET | `/api/programs` | None | 200: array of the user's rows, newest first |
+| POST | `/api/programs` | `programme_name`, `website` | 201: the created row |
+| PATCH | `/api/programs/{id}` | `apply_opt_in` boolean | 200: the updated row |
+
+Return rows directly, without a `data` or `program` wrapper. Rows include `id`,
+`programme_name`, `website`, `requirements`, `sources`, `last_scraped_at`, and
+`apply_opt_in`, plus their database ownership/timestamps. The frontend submits
+no user ID, requirements, sources or timestamps.
+
+Use `get_current_user` to obtain the authenticated client and verified user ID.
+Filter reads and updates by that ID, set it on insert, and return 404 for an
+update with no matching row. Use a nonblank name and a Pydantic `HttpUrl` for
+creation; serialize the URL with `model_dump(mode="json")` before insertion.
+Only `apply_opt_in` is editable through PATCH for now. These are single-table
+operations, so no RPC is needed. Saving a program does not scrape it yet.
+
+The frontend adds two files: `src/components/programs.jsx` for the UI and
+`src/lib/programs.js` for field definitions, API calls and local demo data.

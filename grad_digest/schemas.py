@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Literal, Optional
 from uuid import UUID
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 
 class EducationEntry(BaseModel):
@@ -66,3 +66,15 @@ class ProfileSubmission(BaseModel):
     education: list[EducationEntry]
     work_experience: list[WorkEntry]
 
+
+class ProgramSubmission(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    programme_name: str = Field(min_length=1)
+    website: HttpUrl
+
+
+class ProgramUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    apply_opt_in: bool
