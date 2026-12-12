@@ -1,0 +1,16 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.env
+.env.*
+!.env.example
+*.sqlite*
+profile.json
+settings.json
+snapshots/
+.DS_Store
+node_modules/

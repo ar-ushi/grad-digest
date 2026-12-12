@@ -1,0 +1,46 @@
+@import "tailwindcss" source(none);
+/* Scan UI files only; no environment or credential files. */
+@source "./App.jsx";
+@source "./components";
+
+:root {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  --background: oklch(0.98 0.004 260);
+  --foreground: oklch(0.22 0.025 260);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --primary: oklch(0.48 0.17 280);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.95 0.008 260);
+  --secondary-foreground: var(--foreground);
+  --muted-foreground: oklch(0.48 0.02 260);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --destructive: oklch(0.53 0.2 25);
+  --border: oklch(0.9 0.009 260);
+  --input: oklch(0.83 0.015 260);
+  --ring: var(--primary);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply m-0 bg-background text-foreground antialiased; }
+}
